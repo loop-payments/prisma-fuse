@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.7 (2026-12-23)
+
 - Require Node.js 22.17 or later. Node.js 20 is no longer supported.
 - Replace the `glob` dependency with Node's built-in glob, which resolves `npm audit` findings in `glob` and `minimatch`.
 
