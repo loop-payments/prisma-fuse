@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+  # Releases the current version, for example to retry a failed publish.
+  workflow_dispatch:
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      id-token: write
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      - name: Check versions
+        id: version-check
+        run: |
+          curr="$(jq -r '.version' package.json)"
+          prev="$(git show HEAD~1:package.json | jq -r '.version')"
+          if [[ "$curr" != "$prev" || "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "new-version=$curr" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node.js
+        if: steps.version-check.outputs.new-version
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Enable corepack
+        if: steps.version-check.outputs.new-version
+        run: corepack enable
+
+      - name: Install dependencies
+        if: steps.version-check.outputs.new-version
+        run: yarn install --immutable
+
+      - name: Build
+        if: steps.version-check.outputs.new-version
+        run: yarn build
+
+      # Publishes with npm trusted publishing (OIDC), so no token is needed.
+      - name: Publish to NPM
+        if: steps.version-check.outputs.new-version
+        run: npm publish
+
+      - name: Create GitHub release
+        if: steps.version-check.outputs.new-version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version-check.outputs.new-version }}
+        run: |
+          node ./scripts/generate-release-notes.js "$VERSION" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "prisma-fuse v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
