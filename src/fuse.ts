@@ -1,6 +1,7 @@
 import { createWriteStream, createReadStream } from 'fs';
 
 import { basename } from 'path';
+import { finished } from 'stream/promises';
 
 import { findFiles } from '#src/find-files.js';
 import {
@@ -33,8 +34,10 @@ export async function fuse({
 }): Promise<void> {
   const start = performance.now();
 
-  const excludedFiles = findFiles(excludedFileGlob);
-  const schemaFiles = findFiles(schemaFileGlob);
+  const [excludedFiles, schemaFiles] = await Promise.all([
+    findFiles(excludedFileGlob),
+    findFiles(schemaFileGlob),
+  ]);
 
   const filesToFuse = schemaFiles
     .filter(
@@ -72,6 +75,7 @@ export async function fuse({
   }
 
   writeStream.end();
+  await finished(writeStream);
 
   const duration = (performance.now() - start).toFixed(2);
 
