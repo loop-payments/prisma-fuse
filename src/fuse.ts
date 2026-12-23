@@ -1,9 +1,8 @@
 import { createWriteStream, createReadStream } from 'fs';
-
+import { glob } from 'fs/promises';
 import { basename } from 'path';
 import { finished } from 'stream/promises';
 
-import { findFiles } from '#src/find-files.js';
 import {
   LineTransform,
   type LineTransformOptions,
@@ -34,18 +33,15 @@ export async function fuse({
 }): Promise<void> {
   const start = performance.now();
 
-  const [excludedFiles, schemaFiles] = await Promise.all([
-    findFiles(excludedFileGlob),
-    findFiles(schemaFileGlob),
-  ]);
+  const schemaFiles: string[] = [];
+  for await (const file of glob(schemaFileGlob, {
+    exclude: [excludedFileGlob],
+  })) {
+    schemaFiles.push(file);
+  }
 
   const filesToFuse = schemaFiles
-    .filter(
-      (file) =>
-        !excludedFiles.includes(file) &&
-        !file.endsWith(baseFile) &&
-        !file.endsWith(outputFile),
-    )
+    .filter((file) => !file.endsWith(baseFile) && !file.endsWith(outputFile))
     .sort((a, b) => basename(a).localeCompare(basename(b)));
 
   if (verbose) {
