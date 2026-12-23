@@ -18,6 +18,9 @@
     "dist/**/*",
     "!dist/**/*.test.js"
   ],
+  "engines": {
+    "node": "20 || >=22"
+  },
   "scripts": {
     "build": "tsc",
     "setup:precommit-hooks": "husky install",
@@ -52,7 +55,7 @@
   },
   "dependencies": {
     "commander": "^13.1.0",
-    "glob": "^11.0.2"
+    "glob": "^15.0.10"
   },
   "packageManager": "yarn@4.1.1"
 }

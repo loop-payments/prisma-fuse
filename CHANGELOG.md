@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Upgrade the `glob` dependency to v15, which resolves `npm audit` findings in `glob` and `minimatch`.
+- Declare the supported Node.js versions (20, or 22 and later) in `engines`.
+
 ## 0.0.6 (2024-04-16)
 
 - Create new option `--add-namespace-from-file-name`
